@@ -1,128 +1,116 @@
 """
-Trace utilities (LangSmith/Langfuse compatible).
+Trace utilities (LangSmith + Langfuse).
 
-Why tracing is optional:
-- Observability is an operational concern; core agent behavior must work in dev/test/offline modes.
-- Teams may enable/disable or switch backends per environment (local vs staging vs prod).
-
-Why tracing should never break core logic:
-- If missing credentials or a vendor outage causes exceptions, you don't want your API/agent runs to fail.
-- Tracing should be best-effort: emit signals when available, otherwise degrade to no-ops.
+Sends spans to both backends simultaneously when OBSERVABILITY_ENABLED=1.
+Missing deps/credentials degrade gracefully to no-ops per backend.
 """
 
 from __future__ import annotations
 
+import os
 from contextlib import contextmanager
-from contextvars import ContextVar
-from typing import Any, Iterator, Literal, Optional
+from typing import Any, Iterator, Optional
 
 
-Backend = Literal["langsmith", "langfuse", "none"]
-
-_ACTIVE_TRACE: ContextVar[Any | None] = ContextVar("_ACTIVE_TRACE", default=None)
-_ACTIVE_BACKEND: ContextVar[Backend] = ContextVar("_ACTIVE_BACKEND", default="none")
+def _enabled() -> bool:
+    return os.getenv("OBSERVABILITY_ENABLED", "0") == "1"
 
 
-def _select_backend(explicit: Optional[Backend] = None) -> Backend:
-    """
-    Decide which backend to use.
+class _NoOp:
+    @contextmanager
+    def span(self, _name: str, metadata: Optional[dict[str, Any]] = None) -> Iterator["_NoOp"]:
+        yield self
 
-    Selection order:
-    - explicit argument
-    - OBSERVABILITY_BACKEND env var (langsmith/langfuse/none)
-    - default: none
-    """
+    def end(self) -> None:
+        return
 
-    if explicit:
-        return explicit
 
-    import os
+class _MultiTrace:
+    """Fans out span/end calls to multiple backend traces."""
 
-    value = os.getenv("OBSERVABILITY_BACKEND", "none").strip().lower()
-    if value in ("langsmith", "langfuse", "none"):
-        return value  # type: ignore[return-value]
-    return "none"
+    def __init__(self, traces: list[Any]):
+        self._traces = traces
+
+    @property
+    def langfuse_trace_id(self) -> Optional[str]:
+        """Return the Langfuse trace_id if a Langfuse backend is active."""
+        for t in self._traces:
+            tid = getattr(t, "trace_id", None)
+            if tid:
+                return tid
+        return None
+
+    @contextmanager
+    def span(self, name: str, metadata: Optional[dict[str, Any]] = None) -> Iterator["_MultiTrace"]:
+        spans = []
+        for t in self._traces:
+            try:
+                cm = t.span(name, metadata=metadata)
+                s = cm.__enter__()
+                spans.append((cm, s))
+            except Exception:
+                pass
+        try:
+            yield _MultiTrace([s for _, s in spans])
+        finally:
+            for cm, _ in spans:
+                try:
+                    cm.__exit__(None, None, None)
+                except Exception:
+                    pass
+
+    def end(self) -> None:
+        for t in self._traces:
+            try:
+                t.end()
+            except Exception:
+                pass
 
 
 @contextmanager
 def traced(
     name: str,
     metadata: Optional[dict[str, Any]] = None,
-    backend: Optional[Backend] = None,
+    **_kwargs: Any,
 ) -> Iterator[Any]:
     """
-    Start a trace/span and yield a handle.
+    Start a trace/span and yield a handle that fans out to all available backends.
 
-    - Compatible with LangSmith and Langfuse scaffolding modules.
-    - Safe-by-default: missing deps/credentials will not crash; it becomes a no-op.
-
-    The yielded handle supports:
-    - `.span(name, metadata=...)` as a nested context manager (no-op in scaffolding)
-    - `.end()` (no-op in scaffolding)
+    Safe-by-default: missing deps/credentials degrade to no-ops per backend.
     """
 
-    selected = _select_backend(backend)
+    if not _enabled():
+        yield _NoOp()
+        return
+
     meta = metadata or {}
+    traces: list[Any] = []
 
-    active = _ACTIVE_TRACE.get()
-    active_backend = _ACTIVE_BACKEND.get()
-
-    # If there is already an active trace in this execution context, create a span under it.
-    # This enables a single request-level trace with node-level spans, without needing to
-    # thread trace handles through every function signature.
-    if active is not None and selected != "none" and (selected == active_backend):
-        try:
-            with active.span(name, metadata=meta) as span:
-                yield span
-            return
-        except Exception:
-            # Best-effort only: never let observability break core logic.
-            pass
-
+    # LangSmith
     try:
-        if selected == "langsmith":
-            from observability.langsmith import create_trace
-
-            trace = create_trace(name=name, metadata=meta)
-        elif selected == "langfuse":
-            from observability.langfuse import create_trace
-
-            trace = create_trace(name=name, metadata=meta)
-        else:
-            # Explicit no tracing.
-            trace = None
+        from observability.langsmith import create_trace as ls_create
+        t = ls_create(name=name, metadata=meta)
+        if not isinstance(t, type(None)):
+            traces.append(t)
     except Exception:
-        # Best-effort only: never let observability break core logic.
-        trace = None
+        pass
 
-    if trace is None:
-        # Minimal no-op object with span/end semantics (duck-typed).
-        class _NoOp:
-            @contextmanager
-            def span(self, _name: str, metadata: Optional[dict[str, Any]] = None) -> Iterator["_NoOp"]:
-                yield self
+    # Langfuse
+    try:
+        from observability.langfuse import create_trace as lf_create
+        t = lf_create(name=name, metadata=meta)
+        if not isinstance(t, type(None)):
+            traces.append(t)
+    except Exception:
+        pass
 
-            def end(self) -> None:
-                return
-
-        trace = _NoOp()
+    handle = _MultiTrace(traces) if traces else _NoOp()
 
     try:
-        token = _ACTIVE_TRACE.set(trace)
-        backend_token = _ACTIVE_BACKEND.set(selected)
-        yield trace
+        yield handle
     finally:
-        # Best-effort end; never raise.
         try:
-            end = getattr(trace, "end", None)
-            if callable(end):
-                end()
+            handle.end()
         except Exception:
             pass
-        finally:
-            try:
-                _ACTIVE_TRACE.reset(token)
-                _ACTIVE_BACKEND.reset(backend_token)
-            except Exception:
-                return
 

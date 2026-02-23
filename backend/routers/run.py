@@ -20,12 +20,9 @@ NOT responsible for:
 """
 
 from fastapi import APIRouter, HTTPException
-from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field, field_validator
-from typing import Optional, AsyncIterator
 import sys
 import os
-import json
 
 # Add project root to path for imports
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "../..", "src"))
@@ -135,66 +132,38 @@ class RunResponse(BaseModel):
 
 
 @router.post("/run")
-async def execute_task(request: RunRequest, stream: bool = False):
+async def execute_task(request: RunRequest):
     """
-    Execute a new agent task with optional streaming support.
+    Execute a new agent task.
 
     This endpoint:
     1. Validates the request (Pydantic handles this)
     2. Executes LangGraph workflow (supervisor → research → execution → evaluator)
     3. Returns final output, evaluation, and memory usage
-    4. Optionally streams execution output in real-time (if stream=true)
-    5. Handles errors gracefully without exposing internal state
+    4. Handles errors gracefully without exposing internal state
 
     Args:
         request: RunRequest with goal string
-        stream: If true, streams execution output via Server-Sent Events (SSE)
 
     Returns:
-        - If stream=false: RunResponse with final_output, evaluation, and memory_used
-        - If stream=true: StreamingResponse with SSE events
+        RunResponse with final_output, evaluation, and memory_used
 
     Raises:
         HTTPException 422: Invalid request (validation error)
         HTTPException 500: Execution failed (LLM errors, timeouts, etc.)
         HTTPException 503: Service unavailable (API keys missing, etc.)
 
-    Streaming Behavior:
-    - Planning (Supervisor): NOT streamed (must complete before execution)
-    - Research: NOT streamed (must complete before execution uses it)
-    - Execution: STREAMED (the main user-facing output)
-    - Evaluation: NOT streamed (must analyze complete output)
-    
-    Why only execution is streamed:
-    1. Dependencies: Plan and research must complete before execution starts
-    2. User value: Execution output is what users care about seeing in real-time
-    3. Evaluation integrity: Evaluator needs the complete output to assess quality
-    
-    If streaming fails, the endpoint automatically falls back to non-streaming response.
-
     Privacy & Security:
     - Internal state (plan, research, traces) is NOT exposed
     - Only final output and evaluation are returned
     - Stack traces are logged but not sent to client
-    - PII in goal is sanitized before processing
     """
-    
-    if stream:
-        # Return streaming response
-        return StreamingResponse(
-            _execute_task_streaming(request),
-            media_type="text/event-stream",
-        )
-    else:
-        # Return non-streaming response (original behavior)
-        return await _execute_task_non_streaming(request)
+    return await _execute_task(request)
 
 
-async def _execute_task_non_streaming(request: RunRequest) -> RunResponse:
+async def _execute_task(request: RunRequest) -> RunResponse:
     """
-    Execute task without streaming (original synchronous behavior).
-    
-    This is the fallback path and the default behavior when stream=false.
+    Execute a task using the LangGraph workflow.
     """
 
     try:
@@ -308,203 +277,3 @@ async def _execute_task_non_streaming(request: RunRequest) -> RunResponse:
         )
 
 
-async def _execute_task_streaming(request: RunRequest) -> AsyncIterator[str]:
-    """
-    Execute task with streaming support for execution output.
-    
-    This function:
-    1. Runs supervisor (non-streamed, must complete first)
-    2. Runs research if needed (non-streamed, must complete first)
-    3. Streams execution output as it's generated
-    4. Runs evaluator after execution completes (non-streamed)
-    5. Sends final result with evaluation via SSE
-    
-    Yields:
-        str: Server-Sent Events (SSE) formatted messages
-    
-    SSE Event Types:
-    - data: {"type": "status", "message": "..."} - Status updates
-    - data: {"type": "chunk", "content": "..."} - Execution output chunks
-    - data: {"type": "complete", "final_output": "...", "evaluation": {...}, "memory_used": bool} - Final result
-    - data: {"type": "error", "message": "..."} - Error occurred
-    
-    Fallback behavior:
-    If streaming fails at any point, this function catches the error,
-    logs it, and sends an error event. The client should then retry
-    with stream=false.
-    """
-    
-    try:
-        # Import LangGraph components
-        from agentops_ai_platform.graphs.main_graph import GraphState, build_main_graph
-        from agentops_ai_platform.agents.supervisor_agent import generate_plan
-        from agentops_ai_platform.agents.research_agent import conduct_research
-        from agentops_ai_platform.agents.execution_agent import execute_task_streaming, ExecutionResult
-        from agentops_ai_platform.agents.evaluator_agent import evaluate_output
-        from memory.memory_store import find_relevant_memories
-        
-        # Send initial status
-        yield f"data: {json.dumps({'type': 'status', 'message': 'Initializing...'})}\n\n"
-        
-        # =============================================================================
-        # PHASE 1: SUPERVISOR (Non-streamed - must complete before execution)
-        # =============================================================================
-        
-        yield f"data: {json.dumps({'type': 'status', 'message': 'Planning task...'})}\n\n"
-        
-        # Check for relevant memories
-        memories = find_relevant_memories(request.goal)
-        memory_context = None
-        num_memories = 0
-        memory_used = False
-        
-        if memories:
-            num_memories = len(memories)
-            memory_lines = []
-            for m in memories[:3]:  # Limit to top 3
-                memory_lines.append(f"- {m.user_goal}: {m.summary[:100]}")
-            memory_context = "\n".join(memory_lines)
-            memory_used = True
-        
-        # Generate plan
-        # NOTE: memory_context is prepended to goal string, NOT passed as separate arg
-        # This matches the pattern used in main_graph.py supervisor_node
-        if memory_context:
-            planning_input = f"""{request.goal}
-
-[CONTEXT: Relevant past successful tasks]
-{memory_context}
-"""
-        else:
-            planning_input = request.goal
-        
-        plan_result = generate_plan(planning_input)
-        
-        # =============================================================================
-        # PHASE 2: RESEARCH (Non-streamed - must complete before execution uses it)
-        # =============================================================================
-        
-        research_result = None
-        if plan_result.requires_research:
-            yield f"data: {json.dumps({'type': 'status', 'message': 'Conducting research...'})}\n\n"
-            research_question = f"Research needed for: {request.goal}"
-            research_result = conduct_research(research_question)
-        
-        # =============================================================================
-        # PHASE 3: EXECUTION (STREAMED - main user-facing output)
-        # =============================================================================
-        
-        yield f"data: {json.dumps({'type': 'status', 'message': 'Generating output...'})}\n\n"
-        
-        # Stream execution output
-        execution_result = None
-        full_output = ""
-        
-        research_text = None
-        if research_result:
-            research_text = f"{research_result.summary}\n\nKey points:\n" + "\n".join(f"- {p}" for p in research_result.key_points)
-        
-        for item in execute_task_streaming(
-            user_goal=request.goal,
-            plan_steps=plan_result.plan_steps,
-            research_results=research_text,
-        ):
-            # Check if this is the final ExecutionResult or a chunk
-            if isinstance(item, ExecutionResult):
-                execution_result = item
-                full_output = item.output
-            elif isinstance(item, str):
-                # Stream chunk to client
-                # Accumulate for final output
-                full_output += item
-                yield f"data: {json.dumps({'type': 'chunk', 'content': item})}\n\n"
-        
-        # Ensure we have an execution result
-        if not execution_result:
-            # Fallback if streaming didn't yield ExecutionResult
-            from agentops_ai_platform.agents.execution_agent import ExecutionResult
-            execution_result = ExecutionResult(
-                output=full_output,
-                actions_taken=[f"Followed plan step: {s}" for s in plan_result.plan_steps],
-                assumptions=["Streaming completed but result object was not yielded."],
-            )
-        
-        # =============================================================================
-        # PHASE 4: EVALUATION (Non-streamed - must analyze complete output)
-        # =============================================================================
-        
-        yield f"data: {json.dumps({'type': 'status', 'message': 'Evaluating output...'})}\n\n"
-        
-        evaluation_result = evaluate_output(
-            user_goal=request.goal,
-            draft_output=execution_result.output,
-            success_criteria=plan_result.success_criteria,
-            research_results=research_text,  # Pass research context for hallucination checking
-        )
-        
-        # =============================================================================
-        # PHASE 5: SEND FINAL RESULT
-        # =============================================================================
-        
-        # Build final response
-        final_response = {
-            "type": "complete",
-            "final_output": execution_result.output,
-            "evaluation": {
-                "passed": evaluation_result.pass_,
-                "score": evaluation_result.score,
-                "reasons": evaluation_result.reasons,
-            },
-            "memory_used": memory_used,
-        }
-        
-        yield f"data: {json.dumps(final_response)}\n\n"
-        
-    except ImportError as e:
-        # Dependencies not available
-        error_msg = "Agent execution service is not available"
-        yield f"data: {json.dumps({'type': 'error', 'message': error_msg})}\n\n"
-        
-    except Exception as e:
-        # Streaming failed - log and send error event
-        error_type = type(e).__name__
-        print(f"❌ Streaming execution failed: {error_type}: {e}")
-        
-        # Send error event to client
-        error_msg = "Streaming failed. Please retry without streaming."
-        yield f"data: {json.dumps({'type': 'error', 'message': error_msg, 'error_type': error_type})}\n\n"
-
-
-# =============================================================================
-# Future Enhancements (Not Yet Implemented)
-# =============================================================================
-#
-# 1. ASYNC EXECUTION:
-#    - POST /run returns task_id immediately
-#    - GET /run/{task_id}/status for polling
-#    - Background job queue (Celery, RQ, etc.)
-#
-# 2. WEBSOCKET STREAMING (Enhanced):
-#    - Bi-directional communication for real-time updates
-#    - Stream all agent outputs (plan, research, execution, evaluation)
-#    - Client can send cancellation requests mid-execution
-#
-# 3. TASK CANCELLATION:
-#    - POST /run/{task_id}/cancel
-#    - Gracefully stop LangGraph execution
-#    - Clean up resources (LLM connections, observability)
-#
-# 4. PRIORITY QUEUING:
-#    - Accept priority field in RunRequest
-#    - High-priority tasks execute first
-#    - Rate limiting per user/API key
-#
-# 5. BATCH EXECUTION:
-#    - POST /run/batch with multiple goals
-#    - Execute tasks in parallel
-#    - Return batch_id for status queries
-#
-# 6. PARTIAL RESULTS:
-#    - Return intermediate results (plan, research)
-#    - Useful for debugging and transparency
-#    - Opt-in via query parameter (?include_details=true)

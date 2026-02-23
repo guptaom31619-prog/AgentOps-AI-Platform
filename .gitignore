@@ -1,26 +1,4 @@
 # ============================================================================
-# Python
-# ============================================================================
-__pycache__/
-*.py[cod]
-*.egg-info/
-.pytest_cache/
-.mypy_cache/
-.ruff_cache/
-.coverage
-.coverage.*
-dist/
-build/
-*.egg
-
-# Virtual environments
-.venv/
-venv/
-env/
-ENV/
-.python-version
-
-# ============================================================================
 # Environment Variables & Secrets (CRITICAL - NEVER COMMIT)
 # ============================================================================
 .env
@@ -29,9 +7,28 @@ ENV/
 .env.*.local
 !.env.example
 
-# Legacy config location
-configs/
-.config/
+# ============================================================================
+# Python
+# ============================================================================
+__pycache__/
+*.py[cod]
+*.egg-info/
+*.egg
+dist/
+build/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+
+# Virtual environments
+.venv/
+venv/
+env/
+ENV/
+.python-version
 
 # ============================================================================
 # Node.js / Frontend
@@ -46,10 +43,17 @@ yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
 .pnpm-store/
-
-# Package lock files
 yarn.lock
 pnpm-lock.yaml
+
+# ============================================================================
+# Memory & Database (User Data - Do Not Commit)
+# ============================================================================
+memory/memory.json
+memory/chroma_db/
+*.sqlite3
+*.sqlite
+*.db
 
 # ============================================================================
 # OS Files
@@ -69,16 +73,30 @@ Desktop.ini
 *.sublime-*
 *.code-workspace
 .fleet/
+.cursor/
 
 # ============================================================================
-# Memory & Database (User Data - Do Not Commit)
+# Deployment Platforms
 # ============================================================================
-memory/memory.json
-memory/chroma_db/
-*.sqlite3
-*.sqlite
-*.db
-*.bin
+.vercel/
+.gcloud/
+.docker/
+Dockerfile
+docker-compose*.yml
+
+# ============================================================================
+# Credentials & Keys (catch-all for common patterns)
+# ============================================================================
+*.pem
+*.key
+*.cert
+*.p12
+*.jks
+credentials.json
+service-account*.json
+gcloud-*.json
+*-credentials.json
+*-keyfile.json
 
 # ============================================================================
 # Temporary & Build Files
@@ -86,21 +104,8 @@ memory/chroma_db/
 *.tmp
 *.temp
 *.bak
-*.swp
 .cache/
-
-# ============================================================================
-# Deployment & Production
-# ============================================================================
-.vercel/
-.gcloud/
-.docker/
-
-# ============================================================================
-# Development & Testing
-# ============================================================================
 test_output/
 *.test.log
 coverage/
-htmlcov/
-.pytest_cache/
+*.bin

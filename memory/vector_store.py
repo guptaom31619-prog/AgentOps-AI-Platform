@@ -110,10 +110,16 @@ import os
 from pathlib import Path
 from typing import Optional
 
+import numpy as np
+if not hasattr(np, "float_"):
+    np.float_ = np.float64
+
 # ChromaDB: Local vector database (no server required)
 # - Embedded mode: runs in-process, stores data in local directory
 # - Fast for small-medium datasets (< 1M vectors)
 # - Open source, no API keys needed
+os.environ["ANONYMIZED_TELEMETRY"] = "False"
+
 import chromadb
 from chromadb.config import Settings
 
@@ -126,7 +132,7 @@ from chromadb.config import Settings
 from langchain_google_genai import GoogleGenerativeAIEmbeddings
 
 # Import memory record structure from existing memory module
-from memory_store import MemoryRecord, load_all_memories
+from memory.memory_store import MemoryRecord, load_all_memories
 
 
 # =============================================================================

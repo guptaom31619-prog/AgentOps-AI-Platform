@@ -13,7 +13,7 @@ langchain-google-genai>=1.0.0
 langgraph>=0.0.28
 
 # Vector Database (for memory retrieval)
-chromadb>=0.4.0
+chromadb>=1.0.0
 
 # Environment & Configuration
 python-dotenv>=1.0.0

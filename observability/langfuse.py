@@ -77,54 +77,54 @@ class NoOpSpan:
 
 @dataclass(frozen=True)
 class LangfuseTrace:
-    """
-    Minimal Langfuse trace handle (v3 API compatible).
-
-    Metadata is attached as simple key/value pairs only (no prompts, no full outputs).
-    """
+    """Minimal Langfuse trace handle using the v3 SDK span API."""
 
     client: Any
-    trace_id: str
-    _span_obj: Any = None
+    _root_span: Any = None
+
+    @property
+    def trace_id(self) -> Optional[str]:
+        if self._root_span and hasattr(self._root_span, "trace_id"):
+            return self._root_span.trace_id
+        return None
 
     @contextmanager
     def span(self, name: str, metadata: Optional[dict[str, Any]] = None) -> Iterator["LangfuseSpan"]:
-        span = LangfuseSpan(client=self.client, trace_id=self.trace_id, name=name, metadata=metadata or {})
+        span = LangfuseSpan(parent=self._root_span or self.client, name=name, metadata=metadata or {})
         try:
             yield span
         finally:
             span.end()
 
     def end(self) -> None:
-        # Best-effort flush to send buffered data.
+        try:
+            if self._root_span is not None:
+                self._root_span.end()
+        except Exception:
+            pass
         try:
             self.client.flush()
         except Exception:
-            return
+            pass
 
 
 @dataclass
 class LangfuseSpan:
-    client: Any
-    trace_id: str
+    parent: Any
     name: str
     metadata: dict[str, Any]
     _span_obj: Any = None
 
     def __post_init__(self) -> None:
-        # Start a span under the current trace using the Langfuse v3 SDK.
         try:
-            self._span_obj = self.client.start_span(
-                name=self.name,
-                metadata=self.metadata,
-                trace_id=self.trace_id,
-            )
+            self._span_obj = self.parent.start_span(name=self.name, metadata=self.metadata)
         except Exception:
             self._span_obj = None
 
     @contextmanager
     def span(self, name: str, metadata: Optional[dict[str, Any]] = None) -> Iterator["LangfuseSpan"]:
-        span = LangfuseSpan(client=self.client, trace_id=self.trace_id, name=name, metadata=metadata or {})
+        parent = self._span_obj if self._span_obj is not None else self.parent
+        span = LangfuseSpan(parent=parent, name=name, metadata=metadata or {})
         try:
             yield span
         finally:
@@ -133,19 +133,16 @@ class LangfuseSpan:
     def end(self) -> None:
         try:
             if self._span_obj is not None:
-                end = getattr(self._span_obj, "end", None)
-                if callable(end):
-                    end()
+                self._span_obj.end()
         except Exception:
-            return
+            pass
 
 
 def create_trace(name: str, metadata: Optional[dict[str, Any]] = None) -> LangfuseTrace | NoOpSpan:
     """
     Create a top-level trace handle.
 
-    - Returns a no-op handle unless `OBSERVABILITY_ENABLED=1`.
-    - Emits Langfuse traces/spans when enabled and credentials are present.
+    Returns a no-op handle unless OBSERVABILITY_ENABLED=1 and credentials are present.
     """
 
     if not _enabled():
@@ -153,13 +150,9 @@ def create_trace(name: str, metadata: Optional[dict[str, Any]] = None) -> Langfu
 
     try:
         client = get_langfuse_client()
-
-        # Create a trace ID for grouping spans (v3 API).
-        trace_id = client.create_trace_id()
-
-        return LangfuseTrace(client=client, trace_id=trace_id)
+        root_span = client.start_span(name=name, metadata=metadata or {})
+        return LangfuseTrace(client=client, _root_span=root_span)
     except Exception as e:
-        # Langfuse client error - return no-op handle
         print(f"⚠️  Langfuse tracing disabled due to error: {e}")
         return NoOpSpan(name=name, metadata=metadata or {})
 
@@ -202,21 +195,12 @@ def log_evaluation_score(score: int, trace_id: Optional[str] = None, name: str =
     try:
         client = get_langfuse_client()
 
-        # Langfuse scores can be attached to traces or logged standalone
+        kwargs: dict[str, Any] = {"name": name, "value": score}
         if trace_id:
-            client.score(
-                trace_id=trace_id,
-                name=name,
-                value=score,
-            )
-        else:
-            # Log as a standalone event (Langfuse will create a default trace)
-            client.score(
-                name=name,
-                value=score,
-            )
+            kwargs["trace_id"] = trace_id
 
-        # Best-effort flush (non-blocking)
+        client.create_score(**kwargs)
+
         try:
             client.flush()
         except Exception:
@@ -261,26 +245,18 @@ def log_evaluation_pass(pass_value: bool, trace_id: Optional[str] = None, name: 
         # This allows Langfuse to aggregate pass rates as percentages.
         numeric_value = 1.0 if pass_value else 0.0
 
+        kwargs: dict[str, Any] = {"name": name, "value": numeric_value}
         if trace_id:
-            client.score(
-                trace_id=trace_id,
-                name=name,
-                value=numeric_value,
-            )
-        else:
-            client.score(
-                name=name,
-                value=numeric_value,
-            )
+            kwargs["trace_id"] = trace_id
 
-        # Best-effort flush
+        client.create_score(**kwargs)
+
         try:
             client.flush()
         except Exception:
             pass
 
     except Exception:
-        # Silently ignore all errors — metrics must never break execution.
         return
 
 
@@ -310,25 +286,17 @@ def log_retry_count(iteration_count: int, trace_id: Optional[str] = None, name: 
     try:
         client = get_langfuse_client()
 
+        kwargs: dict[str, Any] = {"name": name, "value": iteration_count}
         if trace_id:
-            client.score(
-                trace_id=trace_id,
-                name=name,
-                value=iteration_count,
-            )
-        else:
-            client.score(
-                name=name,
-                value=iteration_count,
-            )
+            kwargs["trace_id"] = trace_id
 
-        # Best-effort flush
+        client.create_score(**kwargs)
+
         try:
             client.flush()
         except Exception:
             pass
 
     except Exception:
-        # Silently ignore all errors — metrics must never break execution.
         return
 

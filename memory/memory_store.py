@@ -551,7 +551,7 @@ def save_memory(record: MemoryRecord) -> bool:
         #
         try:
             # Lazy import to avoid circular dependencies and keep vector store optional
-            from vector_store import VectorMemoryStore
+            from memory.vector_store import VectorMemoryStore
             
             vector_store = VectorMemoryStore()
             vector_store.add_new_memory(record)
@@ -766,7 +766,7 @@ def find_relevant_memories(
     try:
         # Lazy import: only load if vector search is attempted
         # This keeps the module functional even if chromadb isn't installed
-        from vector_store import VectorMemoryStore
+        from memory.vector_store import VectorMemoryStore
         
         # Initialize vector store
         # This connects to local Chroma DB in memory/chroma_db/

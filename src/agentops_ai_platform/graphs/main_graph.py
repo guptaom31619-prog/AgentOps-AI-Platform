@@ -66,7 +66,7 @@ class GraphState(TypedDict):
     memory_used: bool
 
 
-MAX_ITERATIONS = 5
+MAX_ITERATIONS = 2
 """
 Hard safety cap to prevent infinite loops during plan→act→evaluate cycles.
 
@@ -391,7 +391,7 @@ def evaluator_node(state: GraphState) -> GraphState:
         "system_version": "v0.1",
         "iteration_count": current_iter + 1,
     }
-    with traced(name="agentops.evaluator", metadata=trace_meta):
+    with traced(name="agentops.evaluator", metadata=trace_meta) as trace_handle:
         evaluation_result = evaluate_output(
             user_goal=user_goal,
             draft_output=draft_output,
@@ -406,16 +406,17 @@ def evaluator_node(state: GraphState) -> GraphState:
             }
         )
 
-    # Log evaluation metrics to Langfuse (fail-safe, never breaks execution).
-    from observability.langfuse import (
-        log_evaluation_score,
-        log_evaluation_pass,
-        log_retry_count,
-    )
+        # Log evaluation metrics to Langfuse, attached to this trace.
+        langfuse_tid = getattr(trace_handle, "langfuse_trace_id", None)
+        from observability.langfuse import (
+            log_evaluation_score,
+            log_evaluation_pass,
+            log_retry_count,
+        )
 
-    log_evaluation_score(score=evaluation_result.score)
-    log_evaluation_pass(pass_value=evaluation_result.pass_)
-    log_retry_count(iteration_count=current_iter + 1)
+        log_evaluation_score(score=evaluation_result.score, trace_id=langfuse_tid)
+        log_evaluation_pass(pass_value=evaluation_result.pass_, trace_id=langfuse_tid)
+        log_retry_count(iteration_count=current_iter + 1, trace_id=langfuse_tid)
 
     # Store the full structured evaluation.
     # IMPORTANT: use by_alias=True so the dict contains a literal "pass" key,
@@ -433,7 +434,7 @@ def evaluator_node(state: GraphState) -> GraphState:
     # - Evaluation passed (pass = True)
     # - High quality score (score >= 8)
     # - This prevents polluting memory with failed or mediocre outputs
-    if evaluation_result.pass_ and evaluation_result.score >= 8:
+    if evaluation_result.pass_ and evaluation_result.score >= 7:
         try:
             from datetime import datetime, timezone
             import uuid

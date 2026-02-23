@@ -317,8 +317,8 @@ def evaluate_output(
         )
 
     # Use Gemini 2.5 Flash for low-latency evaluation.
-    model_name = os.getenv("GEMINI_EVALUATOR_MODEL", "gemini-2.5-flash")
-    llm = ChatGoogleGenerativeAI(model=model_name, temperature=0)
+    model_name = os.getenv("GEMINI_EVALUATOR_MODEL", "gemini-2.0-flash")
+    llm = ChatGoogleGenerativeAI(model=model_name, temperature=0, max_retries=3, timeout=30)
 
     # --- Prompt section: role boundary (quality evaluator, not a writer) ---
     # Prevents the model from “helpfully” rewriting the draft, which would blur
@@ -327,7 +327,9 @@ def evaluate_output(
         content=(
             "You are the Evaluator Agent. You are strictly a quality evaluator, NOT a writer.\n"
             "You must judge the provided draft against the provided criteria only.\n"
-            "Do NOT rewrite, extend, or add content to the draft."
+            "Do NOT rewrite, extend, or add content to the draft.\n"
+            "Be fair and reasonable. If the draft substantially addresses the user goal and criteria, it should PASS.\n"
+            "Only FAIL outputs that are clearly wrong, incomplete, or off-topic."
         )
     )
 
@@ -368,35 +370,32 @@ def evaluate_output(
         content=(
             "User goal:\n"
             f"{user_goal}\n\n"
-            "Success criteria (evaluate ONLY against these; treat them as the full checklist):\n"
+            "Success criteria (evaluate ONLY against these):\n"
             + "\n".join(f"- {c}" for c in success_criteria)
             + "\n\n"
-            "Draft output to evaluate (do NOT rewrite it):\n"
-            f"{draft_output}\n\n"
-            "Research context (use ONLY to check support for factual claims; may be empty):\n"
+            "=== DRAFT OUTPUT (plain text, this is what you are evaluating) ===\n"
+            f"{draft_output}\n"
+            "=== END DRAFT OUTPUT ===\n\n"
+            "Research context (use ONLY to check factual claims; may be empty):\n"
             f"{research_results if research_results else '(none provided)'}"
             + tool_context
             + tool_issues_context
             + "\n\n"
-            "Evaluation checks:\n"
-            "- Missing requirements vs the success criteria.\n"
-            "- Hallucinations: factual claims that are not supported by the research context (if provided) or are unjustified.\n"
-            "- Tool misuse: claims not supported by tool results, or unauthorized tool usage.\n"
-            "- Clarity and correctness relative to the user goal.\n\n"
+            "IMPORTANT: The draft output above is plain text, NOT JSON. Do NOT penalize it for not being JSON.\n"
+            "Evaluate ONLY whether it correctly and clearly answers the user goal based on the success criteria.\n\n"
             "Rules:\n"
-            "- You are NOT allowed to rewrite or add to the draft.\n"
-            "- Be conservative: if you are unsure whether a criterion is met or a claim is supported, FAIL rather than PASS.\n"
-            "- Tool issues: Use judgment. Minor tool misuse may not require failure if output quality is good.\n"
-            "- If tools returned external information, verify claims are grounded in that information.\n\n"
-            "Return ONLY a JSON object matching this schema:\n"
+            "- Be practical: if the draft reasonably addresses the goal and criteria, PASS it.\n"
+            "- Only FAIL if the content is clearly wrong, incomplete, or off-topic.\n"
+            "- Minor formatting or stylistic preferences should NOT cause failure.\n\n"
+            "YOUR response (not the draft) must be ONLY a JSON object:\n"
             "{\n"
-            '  \"pass\": boolean,\n'
-            '  \"score\": integer (1-10),\n'
-            '  \"reasons\": string[],\n'
-            '  \"improvement_suggestions\": string[],\n'
-            '  \"detected_issues\": string[]\n'
+            '  "pass": boolean,\n'
+            '  "score": integer (1-10),\n'
+            '  "reasons": string[],\n'
+            '  "improvement_suggestions": string[],\n'
+            '  "detected_issues": string[]\n'
             "}\n"
-            "Do not include extra keys, commentary, markdown, or code fences."
+            "No extra keys, commentary, markdown, or code fences."
         )
     )
 

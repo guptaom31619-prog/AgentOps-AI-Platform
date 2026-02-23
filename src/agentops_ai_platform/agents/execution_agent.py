@@ -240,8 +240,8 @@ def execute_task(
         )
 
     # Use Gemini 2.5 Flash for low-latency execution drafting.
-    model_name = os.getenv("GEMINI_EXECUTION_MODEL", "gemini-2.5-flash")
-    llm = ChatGoogleGenerativeAI(model=model_name, temperature=0)
+    model_name = os.getenv("GEMINI_EXECUTION_MODEL", "gemini-2.0-flash")
+    llm = ChatGoogleGenerativeAI(model=model_name, temperature=0, max_retries=3, timeout=30)
 
     # --- Prompt section: role boundary (execution-only) ---
     # Prevents the model from “helpfully” re-planning, expanding scope, or inventing
@@ -423,8 +423,8 @@ def execute_task_streaming(
         )
     
     # Use Gemini 2.5 Flash for low-latency execution
-    model_name = os.getenv("GEMINI_EXECUTION_MODEL", "gemini-2.5-flash")
-    llm = ChatGoogleGenerativeAI(model=model_name, temperature=0, streaming=True)
+    model_name = os.getenv("GEMINI_EXECUTION_MODEL", "gemini-2.0-flash")
+    llm = ChatGoogleGenerativeAI(model=model_name, temperature=0, streaming=True, max_retries=3, timeout=30)
     
     # Same prompts as non-streaming version
     system_role = SystemMessage(

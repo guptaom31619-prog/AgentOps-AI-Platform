@@ -1,6 +1,6 @@
 # AgentOps AI Platform
 
-A production-grade multi-agent AI system built with **LangChain**, **LangGraph**, and **FastAPI**. Features real-time streaming, semantic memory with vector search, and comprehensive observability.
+A multi-agent AI system built with **LangChain**, **LangGraph**, and **FastAPI**. Features semantic memory with vector search and comprehensive observability.
 
 [![Python](https://img.shields.io/badge/Python-3.10+-blue.svg)](https://www.python.org/downloads/)
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.109+-green.svg)](https://fastapi.tiangolo.com/)
@@ -9,46 +9,43 @@ A production-grade multi-agent AI system built with **LangChain**, **LangGraph**
 
 ---
 
-## ✨ Features
+## Features
 
-- 🤖 **Multi-Agent System**: Orchestrated workflow with Supervisor, Research, Execution, and Evaluator agents
-- 🛠️ **Tool Integration**: Web search with DuckDuckGo (easily extensible)
-- 📊 **Real-Time Streaming**: Server-Sent Events (SSE) for immediate feedback
-- 🧠 **Semantic Memory**: ChromaDB vector store for intelligent memory retrieval
-- 🔍 **Observability**: LangSmith and Langfuse integration for full tracing
-- 🎯 **Self-Evaluation**: Automatic quality control with retry mechanism
-- 🔒 **Security First**: Zero hardcoded secrets, comprehensive .gitignore
-- 🚀 **Production Ready**: Clean architecture, type safety, error handling
+- **Multi-Agent System** -- Orchestrated workflow with Supervisor, Research, Execution, and Evaluator agents
+- **Tool Integration** -- Web search with DuckDuckGo (easily extensible)
+- **Semantic Memory** -- ChromaDB vector store for intelligent memory retrieval
+- **Observability** -- LangSmith and Langfuse integration for full tracing
+- **Self-Evaluation** -- Automatic quality control with retry mechanism
+- **Security First** -- Zero hardcoded secrets, comprehensive `.gitignore`
 
 ## Architecture
 
 ```
-┌─────────────────────────────────────────────────────────────┐
-│                    Frontend (Next.js)                        │
-│                  Real-time Streaming UI                      │
-└────────────────────┬────────────────────────────────────────┘
-                     │ HTTP / SSE
-┌────────────────────┴────────────────────────────────────────┐
-│                    Backend (FastAPI)                         │
-│              REST API + Streaming Endpoints                  │
-└────────────────────┬────────────────────────────────────────┘
-                     │
-        ┌────────────┴────────────┐
-        │                         │
-┌───────┴────────┐       ┌────────┴────────┐
-│   LangGraph    │       │  Observability  │
-│   Workflow     │       │  (Traces/Logs)  │
-└───────┬────────┘       └─────────────────┘
-        │
-        ├─► Supervisor Agent (Planning)
-        ├─► Research Agent (Context Gathering)
-        ├─► Execution Agent (Output Generation)
-        └─► Evaluator Agent (Quality Control)
+┌──────────────────────────────────────────────┐
+│              Frontend (Next.js)               │
+└──────────────────┬───────────────────────────┘
+                   │ HTTP
+┌──────────────────┴───────────────────────────┐
+│              Backend (FastAPI)                │
+└──────────────────┬───────────────────────────┘
+                   │
+      ┌────────────┴────────────┐
+      │                         │
+┌─────┴──────┐         ┌───────┴─────────┐
+│  LangGraph │         │  Observability  │
+│  Workflow  │         │ (LangSmith /    │
+│            │         │  Langfuse)      │
+└─────┬──────┘         └─────────────────┘
+      │
+      ├── Supervisor Agent  (Planning)
+      ├── Research Agent    (Context Gathering)
+      ├── Execution Agent   (Output Generation)
+      └── Evaluator Agent   (Quality Control)
 ```
 
 ---
 
-## 🚀 Quick Start
+## Quick Start
 
 ### Prerequisites
 
@@ -56,82 +53,55 @@ A production-grade multi-agent AI system built with **LangChain**, **LangGraph**
 - **Node.js 18+** ([Download](https://nodejs.org/))
 - **Google Gemini API Key** ([Get Free Key](https://makersuite.google.com/app/apikey))
 
-### Installation
+### Setup
 
-**1. Clone & Navigate**
 ```bash
+# 1. Clone
 git clone <your-repo-url>
 cd "AgentOps AI Platorm"
-```
 
-**2. Set Up Environment**
-```bash
-# Copy example env file
+# 2. Configure environment
 cp .env.example .env.local
+# Edit .env.local and add your GOOGLE_API_KEY
 
-# Edit with your API key
-nano .env.local  # or use your editor
+# 3. Install dependencies
+make install
+
+# 4. Start the application
+make dev
 ```
 
-Add your Gemini API key:
-```bash
-GOOGLE_API_KEY="your_actual_key_here"
-```
+This starts both the backend (port 8000) and frontend (port 3000) with one command.
 
-**3. Install Dependencies**
-```bash
-# Backend
-pip install -r requirements.txt
-
-# Frontend
-cd frontend && npm install && cd ..
-```
-
-**4. Start the Application**
-```bash
-# Terminal 1 - Backend
-./start_backend.sh
-
-# Terminal 2 - Frontend
-cd frontend && npm run dev
-```
-
-**5. Open in Browser**
-```
-http://localhost:3000
-```
-
-That's it! 🎉
+**Open in browser:** http://localhost:3000
 
 ---
 
-## 💻 Usage
+## Usage
 
 ### Web Interface
 
-1. Open **http://localhost:3000**
+1. Open http://localhost:3000
 2. Enter your goal (e.g., "Explain vector databases")
 3. Click **Execute**
-4. Watch real-time streaming output
-5. View evaluation score and history
+4. View the evaluation score and history
 
-### API Endpoints
+### API
 
-#### Execute Task (Streaming)
 ```bash
-curl -X POST 'http://localhost:8000/run?stream=true' \
-  -H "Content-Type: application/json" \
-  -d '{"goal": "Explain vector databases"}'
-```
-
-#### Execute Task (Non-Streaming)
-```bash
+# Execute a task
 curl -X POST http://localhost:8000/run \
   -H "Content-Type: application/json" \
   -d '{"goal": "Explain vector databases"}'
+
+# Get history
+curl http://localhost:8000/history
+
+# Health check
+curl http://localhost:8000/health
 ```
 
-**Response:**
+**Response format:**
 ```json
 {
   "final_output": "Vector databases are specialized systems...",
@@ -144,394 +114,243 @@ curl -X POST http://localhost:8000/run \
 }
 ```
 
-#### Get History
-```bash
-curl http://localhost:8000/history
-```
-
-#### Health Check
-```bash
-curl http://localhost:8000/health
-```
-
-**Interactive API Docs:** http://localhost:8000/docs
+**Interactive API docs:** http://localhost:8000/docs
 
 ---
 
-## 📁 Project Structure
+## Project Structure
 
 ```
 AgentOps AI Platform/
-│
-├── backend/                    # FastAPI REST API
-│   ├── main.py                # Entry point + health check
+├── backend/                       # FastAPI REST API
+│   ├── main.py                    #   App entry point + health check
 │   └── routers/
-│       ├── run.py             # Task execution (streaming + non-streaming)
-│       └── history.py         # Memory retrieval
+│       ├── run.py                 #   POST /run - task execution
+│       └── history.py             #   GET /history - past runs
 │
-├── frontend/                   # Next.js 14 UI
-│   ├── app/
-│   │   ├── page.tsx           # Main page
-│   │   ├── layout.tsx         # Root layout
-│   │   ├── globals.css        # Styles
-│   │   └── components/        # React components
-│   │       ├── AgentInput.tsx
-│   │       ├── ResultDisplay.tsx
-│   │       └── HistoryList.tsx
-│   ├── package.json
-│   └── next.config.js
-│
-├── src/agentops_ai_platform/   # Core agent system
-│   ├── agents/                 # Agent implementations
-│   │   ├── supervisor_agent.py
-│   │   ├── research_agent.py
-│   │   ├── execution_agent.py
-│   │   └── evaluator_agent.py
+├── src/agentops_ai_platform/      # Core agent system
+│   ├── agents/
+│   │   ├── supervisor_agent.py    #   Planning + routing
+│   │   ├── research_agent.py      #   Context gathering
+│   │   ├── execution_agent.py     #   Output generation
+│   │   └── evaluator_agent.py     #   Quality scoring
 │   └── graphs/
-│       └── main_graph.py      # LangGraph workflow
+│       └── main_graph.py          #   LangGraph workflow
 │
-├── memory/                     # Memory system
-│   ├── memory_store.py        # JSON storage
-│   └── vector_store.py        # ChromaDB vector search
+├── memory/                        # Memory system
+│   ├── memory_store.py            #   JSON storage + retrieval
+│   └── vector_store.py            #   ChromaDB semantic search
 │
-├── tools/                      # Agent tools
-│   └── web_search.py          # DuckDuckGo integration
+├── tools/                         # Agent tools
+│   └── web_search.py              #   DuckDuckGo integration
 │
-├── observability/              # Tracing & monitoring
-│   ├── langsmith.py           # LangSmith client
-│   ├── langfuse.py            # Langfuse client
-│   └── trace_utils.py         # Helper utilities
+├── observability/                 # Tracing & monitoring
+│   ├── langsmith.py               #   LangSmith client
+│   ├── langfuse.py                #   Langfuse client
+│   └── trace_utils.py             #   Unified trace helpers
 │
-├── .env.example               # Environment template ⭐
-├── .gitignore                 # Comprehensive protection
-├── requirements.txt           # Python dependencies
-├── start_backend.sh           # Backend startup script
-├── LICENSE                    # MIT License
-└── README.md                  # This file
+├── frontend/                      # Next.js 14 UI
+│   └── app/
+│       ├── page.tsx               #   Main page
+│       ├── layout.tsx             #   Root layout
+│       ├── globals.css            #   Styles
+│       └── components/
+│           ├── AgentInput.tsx
+│           ├── ResultDisplay.tsx
+│           └── HistoryList.tsx
+│
+├── .env.example                   # Environment template (safe to commit)
+├── .gitignore                     # Secrets & build artifacts protection
+├── requirements.txt               # Python dependencies
+├── Makefile                       # Dev commands (make dev, make install, etc.)
+├── LICENSE                        # MIT License
+└── README.md
 ```
 
-> **Note:** `.env.local` (your secrets) is gitignored and must be created locally.
+> `.env.local` (your secrets), `memory/memory.json`, and `memory/chroma_db/` are gitignored and stay local.
 
 ---
 
-## 🤖 Agent Pipeline
-
-### Workflow
+## Agent Pipeline
 
 ```
-User Goal → Supervisor → Research → Execution → Evaluator → Response
-                ↓           (if needed)      ↓            ↓
-           Plan + Tools                  Uses Tools   Validates
+User Goal → Supervisor → [Research] → Execution → Evaluator → Response
+                              ↑                        │
+                        (if needed)              retry if failed
 ```
 
-### Agents
+| Agent | Role | What it does |
+|-------|------|-------------|
+| **Supervisor** | Planning | Creates plan, decides if research is needed, declares tools |
+| **Research** | Context | Gathers information (only when Supervisor requests it) |
+| **Execution** | Generation | Produces the output following the plan |
+| **Evaluator** | Quality | Scores output 1-10, passes or triggers one retry |
 
-| Agent | Role | Responsibility |
-|-------|------|---------------|
-| **Supervisor** | Planning | Creates plan, decides if research needed, declares required tools |
-| **Research** | Context Gathering | Searches for information (conditional, only if needed) |
-| **Execution** | Generation | Produces output, uses tools declared by Supervisor |
-| **Evaluator** | Quality Control | Scores output (1-10), validates tool usage, triggers retry if needed |
-
-**Model:** Google Gemini 2.5 Flash (all agents)  
-**Retry Logic:** Up to 5 attempts if evaluation fails  
-**Memory:** Successful outputs (score ≥8) saved automatically
+**Model:** Google Gemini 2.0 Flash (all agents)
+**Max retries:** 2 (one attempt + one retry)
+**Memory:** Successful outputs (score >= 7) saved automatically
 
 ---
 
-## 🛠️ Tools
-
-### Web Search (DuckDuckGo)
-
-- **No API Key Required** - Free and unlimited
-- **Automatic** - Supervisor decides when to use
-- **Safe** - Validated schemas, graceful failures
-- **Transparent** - Results labeled as `[EXTERNAL INFORMATION]`
-
-### Tool Flow
-
-```
-Supervisor declares → Execution uses → Evaluator validates
-     ["web_search"]        tool              authorization
-```
-
-### Adding New Tools
-
-1. Create tool in `tools/` with Pydantic schema
-2. Register in tool registry
-3. Test with integration tests
-4. Tool automatically available to agents
-
-**Easily extensible for**: APIs, databases, file operations, calculations, etc.
-
----
-
-## 🧠 Memory System
-
-**Semantic Memory with ChromaDB Vector Search**
+## Memory System
 
 | Feature | Details |
 |---------|---------|
-| **Storage** | Automatic for score ≥ 8 |
-| **Search** | Semantic similarity (embeddings) |
+| **Storage** | Automatic for score >= 7 |
+| **Search** | Semantic similarity via Google embeddings |
 | **Retrieval** | Supervisor finds relevant past tasks |
 | **Limits** | Max 100 memories, 90-day retention |
-| **Format** | JSON + ChromaDB vector index |
+| **Backend** | JSON + ChromaDB vector index |
 
-**How it works:**
-1. High-quality output completed (score ≥ 8)
-2. Saved to `memory/memory.json`
-3. Embedded and indexed in ChromaDB
-4. Future similar tasks find and reuse knowledge
+High-quality outputs are embedded and indexed. Future similar tasks automatically retrieve and reuse knowledge.
 
 ---
 
-## 🔍 Observability
+## Observability
 
-### LangSmith (Optional)
+Both are **optional**. The system works without them.
+
+### LangSmith
 
 Full tracing of agent execution, LLM calls, and timing.
 
 ```bash
-# .env.local
-LANGSMITH_API_KEY="your_key"
-LANGSMITH_PROJECT="agentops-ai-platform"
+# In .env.local
+LANGSMITH_API_KEY=your_key
+LANGSMITH_PROJECT=agentops-ai-platform
+LANGCHAIN_TRACING_V2=true
 ```
 
-**Dashboard:** https://smith.langchain.com/
+Dashboard: https://smith.langchain.com/
 
-### Langfuse (Optional)
+### Langfuse
 
 Metrics, evaluation scores, and cost tracking.
 
 ```bash
-# .env.local
-LANGFUSE_SECRET_KEY="sk-lf-..."
-LANGFUSE_PUBLIC_KEY="pk-lf-..."
+# In .env.local
+LANGFUSE_SECRET_KEY=sk-lf-...
+LANGFUSE_PUBLIC_KEY=pk-lf-...
+LANGFUSE_HOST=https://cloud.langfuse.com
 ```
 
-**Dashboard:** https://cloud.langfuse.com/
-
-**Note:** Both are optional. System works without them.
+Dashboard: https://cloud.langfuse.com/
 
 ---
 
-## 👨‍💻 Development
-
-### Hot Reload
-
-Both backend and frontend support hot reload for rapid development:
+## Makefile Commands
 
 ```bash
-# Backend (auto-restarts on code changes)
-cd backend && uvicorn main:app --reload
-
-# Frontend (auto-refreshes on changes)
-cd frontend && npm run dev
+make dev              # Start backend + frontend
+make backend          # Start backend only (port 8000)
+make frontend         # Start frontend only (port 3000)
+make install          # Install all dependencies
+make install-backend  # Install Python dependencies
+make install-frontend # Install Node.js dependencies
+make check            # Verify API keys and dependencies
+make kill             # Kill processes on ports 8000/3000
+make clean            # Clean build artifacts + ChromaDB data
 ```
 
-### Code Quality
-
-```bash
-# Python
-black src/              # Format
-ruff check src/         # Lint
-
-# TypeScript
-cd frontend && npm run lint
-```
+Both backend and frontend support hot reload.
 
 ---
 
-## 🚢 Deployment
+## Security
 
-### Vercel (Frontend)
+### What's protected (gitignored)
 
-1. Push your code to GitHub
-2. Import project in Vercel dashboard
-3. Set environment variables:
-   ```
-   NEXT_PUBLIC_API_URL=https://your-backend-url.com
-   ```
-4. Deploy!
+- `.env.local` and all `.env.*` files (your secrets)
+- `memory/memory.json` (user data)
+- `memory/chroma_db/` (vector database)
+- `*.pem`, `*.key`, `credentials.json`, `service-account*.json`
 
-### Google Cloud Run (Backend)
+### Before pushing to GitHub
 
 ```bash
-# Deploy to Cloud Run
-gcloud run deploy agentops-backend \
-  --source . \
-  --region us-central1
-  
-# Set secrets via Secret Manager (recommended)
-gcloud secrets create google-api-key --data-file=- <<< "your_key"
-```
-
-### Railway / Render (Backend)
-
-Both support direct GitHub deployment:
-1. Connect your repository
-2. Set environment variables in dashboard
-3. Deploy automatically on push
-
-**⚠️ Security: Never commit `.env.local` - use platform secret managers!**
-
----
-
-## 🔒 Security
-
-**Critical: NEVER commit API keys or secrets!**
-
-### Protected Files (Already in .gitignore)
-
-✅ `.env.local` - Your secrets  
-✅ `memory/memory.json` - User data  
-✅ `memory/chroma_db/` - Vector database  
-✅ All `.env.*` files  
-
-### Before Pushing to GitHub
-
-```bash
-# 1. Verify no secrets will be committed
+# Verify no secrets will be committed
 git status
-# Should NOT show .env.local, .env, or any secret files
+# .env.local should NOT appear
 
-# 2. Double-check .gitignore is working
-git check-ignore .env.local .env
-# Should output the file names (means they're ignored)
+# Double-check .gitignore
+git check-ignore .env.local
+# Should print ".env.local"
 
-# 3. Search for accidental API keys in staged files
+# Search staged files for API key patterns
 git diff --cached | grep -iE "(AIza|sk-|pk-lf|sk-lf)"
 # Should return nothing
-
-# 4. Safe to push
-git add . && git commit -m "Your message" && git push
 ```
 
-### Deployment Secrets
+### If secrets are accidentally leaked
 
-| Platform | Secret Management |
-|----------|------------------|
-| **Vercel** | Dashboard → Settings → Environment Variables |
-| **GCP** | Secret Manager (`gcloud secrets create`) |
-| **Railway** | Dashboard → Variables |
-| **Render** | Dashboard → Environment |
-
-### If Secrets Are Leaked
-
-1. **Immediately** revoke/rotate ALL exposed keys
+1. **Immediately** revoke/rotate all exposed keys
 2. Check Google API Console for unauthorized usage
 3. Update `.env.local` with new keys
-4. Consider using [BFG Repo-Cleaner](https://rtyley.github.io/bfg-repo-cleaner/) to remove from git history
-
-### Security Checklist
-
-- [x] `.env.example` has placeholders only
-- [x] `.gitignore` blocks all secret files  
-- [x] No hardcoded API keys in code
-- [ ] Rotate keys monthly (recommended)
-- [ ] Use platform secret managers in production
+4. Use [BFG Repo-Cleaner](https://rtyley.github.io/bfg-repo-cleaner/) to remove from git history
 
 ---
 
-## ⚡ Performance
+## Troubleshooting
 
-| Metric | Value |
-|--------|-------|
-| **Streaming First Byte** | 3-7 seconds |
-| **Total Execution** | 10-20 seconds |
-| **Cost per Task** | ~$0.002 (Gemini 2.5 Flash) |
-| **Monthly Cost** (1000 tasks) | ~$2 |
-
----
-
-## 🐛 Troubleshooting
-
-### Backend Won't Start
+### Port already in use
 
 ```bash
-# Check port 8000
-lsof -i :8000
-
-# Kill process if occupied
-lsof -ti:8000 | xargs kill -9
-
-# Restart
-./start_backend.sh
+make kill    # Kills processes on 8000 and 3000
+make dev     # Restart
 ```
 
 ### Missing GOOGLE_API_KEY
 
-1. Verify `.env.local` exists
-2. Check API key format: `GOOGLE_API_KEY="AIza..."`
-3. Restart backend
-
-### Frontend Not Loading
-
 ```bash
-cd frontend
-rm -rf node_modules .next
-npm install
-npm run dev
+make check   # Shows which keys are set/missing
 ```
 
-### Streaming Issues
+### Frontend not loading
 
-Streaming auto-falls-back to non-streaming. Check:
-- Browser console (F12)
-- Backend terminal logs
-- Network tab for errors
+```bash
+cd frontend && rm -rf node_modules .next && npm install && npm run dev
+```
+
+### ChromaDB errors
+
+```bash
+make clean   # Wipes ChromaDB data and rebuilds on next run
+make dev
+```
 
 ---
 
-## 🤝 Contributing
+## Performance
 
-Contributions welcome! Please follow these steps:
+| Metric | Value |
+|--------|-------|
+| **Execution time** | 10-20 seconds |
+| **Cost per task** | ~$0.001 (Gemini 2.0 Flash) |
+| **Monthly cost** (1000 tasks) | ~$1 |
+
+---
+
+## Contributing
 
 1. Fork the repository
-2. Create feature branch: `git checkout -b feature/amazing-feature`
-3. Commit changes: `git commit -m 'Add amazing feature'`
-4. Push to branch: `git push origin feature/amazing-feature`
+2. Create feature branch: `git checkout -b feature/your-feature`
+3. Commit changes: `git commit -m 'Add your feature'`
+4. Push to branch: `git push origin feature/your-feature`
 5. Open a Pull Request
 
 ---
 
-## 📄 License
+## License
 
-MIT License - see [LICENSE](LICENSE) file for details.
-
----
-
-## 🙏 Acknowledgments
-
-- **Framework**: [LangChain](https://langchain.com/) & [LangGraph](https://langchain-ai.github.io/langgraph/)
-- **LLM**: [Google Gemini](https://ai.google.dev/)
-- **Observability**: [LangSmith](https://smith.langchain.com/) & [Langfuse](https://langfuse.com/)
-- **Frontend**: [Next.js](https://nextjs.org/)
-- **Backend**: [FastAPI](https://fastapi.tiangolo.com/)
-- **Vector Store**: [ChromaDB](https://www.trychroma.com/)
+MIT License -- see [LICENSE](LICENSE) for details.
 
 ---
 
-## 📚 Resources
+## Acknowledgments
 
-- **API Documentation**: http://localhost:8000/docs
-- **LangGraph Docs**: https://langchain-ai.github.io/langgraph/
-- **Gemini API**: https://ai.google.dev/docs
-
----
-
-## 💬 Support
-
-- **Issues**: [GitHub Issues](../../issues)
-- **Discussions**: [GitHub Discussions](../../discussions)
-
----
-
-<div align="center">
-
-**Built with ❤️ for production-grade agentic AI systems**
-
-⭐ Star this repo if you find it helpful!
-
-</div>
+- [LangChain](https://langchain.com/) & [LangGraph](https://langchain-ai.github.io/langgraph/) -- Agent framework
+- [Google Gemini](https://ai.google.dev/) -- LLM
+- [ChromaDB](https://www.trychroma.com/) -- Vector store
+- [LangSmith](https://smith.langchain.com/) & [Langfuse](https://langfuse.com/) -- Observability
+- [FastAPI](https://fastapi.tiangolo.com/) -- Backend
+- [Next.js](https://nextjs.org/) -- Frontend

@@ -222,9 +222,9 @@ def generate_plan(user_goal: str) -> SupervisorPlan:
             '  "required_tools": string[]\n'
             "}\n\n"
             "Requirements:\n"
-            "- Clearly state a step-by-step plan (3–10 steps).\n"
+            "- Clearly state a step-by-step plan (2–5 steps, keep it concise).\n"
             "- Make an explicit TRUE/FALSE decision for requires_research.\n"
-            "- Provide 3–8 concrete success criteria (measurable, checkable).\n"
+            "- Provide 2–4 concrete success criteria (keep them simple and achievable).\n"
             "- Declare which tools (if any) are needed in required_tools.\n"
             "- Do not include any extra keys, commentary, markdown, or code fences.\n\n"
             "Tool Declaration Guidelines:\n"
@@ -255,11 +255,13 @@ def generate_plan(user_goal: str) -> SupervisorPlan:
     # Model choice is configurable for easy experimentation.
     # Availability can vary by account/API version, so we default to a commonly
     # available lightweight model and allow override via GEMINI_MODEL.
-    model_name = os.getenv("GEMINI_MODEL", "gemini-1.5-flash")
+    model_name = os.getenv("GEMINI_MODEL", "gemini-2.0-flash")
 
     llm = ChatGoogleGenerativeAI(
         model=model_name,
         temperature=0,
+        max_retries=3,
+        timeout=30,
     )
 
     # We intentionally parse/validate ourselves instead of relying on provider-specific

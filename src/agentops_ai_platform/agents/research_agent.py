@@ -113,9 +113,9 @@ def conduct_research(research_question: str) -> ResearchResult:
 
     # Use Gemini 2.5 Flash for low-latency research synthesis.
     # Allow override for experiments, but default is the requested model.
-    model_name = os.getenv("GEMINI_RESEARCH_MODEL", "gemini-2.5-flash")
+    model_name = os.getenv("GEMINI_RESEARCH_MODEL", "gemini-2.0-flash")
 
-    llm = ChatGoogleGenerativeAI(model=model_name, temperature=0)
+    llm = ChatGoogleGenerativeAI(model=model_name, temperature=0, max_retries=3, timeout=30)
 
     # --- Prompt section: role boundary (research-only) ---
     # Prevents the model from drifting into planning/execution or “final answer” mode.

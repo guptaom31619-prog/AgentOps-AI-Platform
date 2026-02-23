@@ -154,12 +154,6 @@ async def root():
 
 from backend.routers import run, history
 
-# Include routers with /api prefix for Vercel deployment
-# Frontend calls /api/run, /api/history, etc.
-app.include_router(run.router, prefix="/api", tags=["Run"])
-app.include_router(history.router, prefix="/api", tags=["History"])
-
-# Also include without prefix for local development (localhost:8000/run)
 app.include_router(run.router, tags=["Run"])
 app.include_router(history.router, tags=["History"])
 
