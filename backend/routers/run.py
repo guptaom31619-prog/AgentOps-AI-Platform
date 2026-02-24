@@ -220,7 +220,7 @@ async def _execute_task(request: RunRequest) -> RunResponse:
             memory_used=memory_used,
         )
 
-    except ImportError as e:
+    except ImportError:
         # LangGraph or dependencies not available
         # This indicates a configuration/deployment issue
         raise HTTPException(

@@ -20,7 +20,6 @@ NOT responsible for:
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 from typing import List
-from datetime import datetime
 import sys
 import os
 
@@ -176,7 +175,7 @@ async def list_history():
             total=len(memory_summaries),
         )
 
-    except ImportError as e:
+    except ImportError:
         # Memory store not available
         raise HTTPException(
             status_code=503,

@@ -56,14 +56,6 @@ def get_langsmith_client():
 
     endpoint = os.getenv("LANGSMITH_ENDPOINT") or os.getenv("LANGCHAIN_ENDPOINT")
 
-    # Project is used by LangSmith to group runs; it’s safe to default.
-    project = (
-        os.getenv("LANGSMITH_PROJECT")
-        or os.getenv("LANGCHAIN_PROJECT")
-        or os.getenv("LANGCHAIN_SESSION")
-        or "agentops-ai"
-    )
-
     # The LangSmith client accepts environment-driven configuration; we pass explicitly
     # to make behavior obvious and testable.
     kwargs: dict[str, Any] = {"api_key": api_key}
@@ -115,7 +107,7 @@ class LangSmithTrace:
         # If LangSmith API returns 403 or any error, silently ignore.
         try:
             self.run_tree.post(exclude_child_runs=False)
-        except Exception as e:
+        except Exception:
             # Silently ignore errors when posting to LangSmith
             # (e.g., 403 Forbidden, network issues, etc.)
             pass

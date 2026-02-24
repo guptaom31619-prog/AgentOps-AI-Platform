@@ -194,7 +194,7 @@ def execute_task(
                     
                     if result and hasattr(result, 'results'):
                         # Format tool results with clear labeling
-                        tool_results_text += f"\n\n--- WEB SEARCH RESULTS (EXTERNAL INFORMATION) ---\n"
+                        tool_results_text += "\n\n--- WEB SEARCH RESULTS (EXTERNAL INFORMATION) ---\n"
                         tool_results_text += f"Query: {search_input.query}\n"
                         tool_results_text += f"Notes: {result.notes}\n\n"
                         for i, res in enumerate(result.results, 1):
@@ -375,7 +375,7 @@ def execute_task_streaming(
                     
                     if result and hasattr(result, 'results'):
                         # Format tool results with clear labeling
-                        tool_results_text += f"\n\n--- WEB SEARCH RESULTS (EXTERNAL INFORMATION) ---\n"
+                        tool_results_text += "\n\n--- WEB SEARCH RESULTS (EXTERNAL INFORMATION) ---\n"
                         tool_results_text += f"Query: {search_input.query}\n"
                         tool_results_text += f"Notes: {result.notes}\n\n"
                         for i, res in enumerate(result.results, 1):

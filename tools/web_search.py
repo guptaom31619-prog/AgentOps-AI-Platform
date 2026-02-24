@@ -164,7 +164,7 @@ def web_search(input_data: WebSearchInput) -> WebSearchResult:
             
             notes = f"Retrieved {len(results)} results using DuckDuckGo Instant Answer API"
             if len(results) < input_data.max_results:
-                notes += f" (limited results; install 'ddgs' for better coverage)"
+                notes += " (limited results; install 'ddgs' for better coverage)"
             
             return WebSearchResult(results=results, notes=notes)
     
@@ -186,7 +186,7 @@ def web_search(input_data: WebSearchInput) -> WebSearchResult:
         logger.error(f"Unexpected error during search: {e}")
         return WebSearchResult(
             results=[],
-            notes=f"An unexpected error occurred during search. The tool failed safely with no results."
+            notes="An unexpected error occurred during search. The tool failed safely with no results."
         )
 
 

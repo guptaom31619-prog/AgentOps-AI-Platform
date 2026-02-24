@@ -14,8 +14,9 @@ IMPORTANT DESIGN PRINCIPLES:
 
 from __future__ import annotations
 
+import json
 from datetime import datetime, timezone
-from typing import Optional
+from pathlib import Path
 
 from pydantic import BaseModel, Field, field_validator
 
@@ -378,11 +379,6 @@ class MemoryRecord(BaseModel):
 # - Small deployments (< 1000 entries)
 # - Single-instance systems (no concurrent writes)
 
-import json
-import os
-from pathlib import Path
-
-
 # Define the memory file path relative to this module
 # This ensures the file is always created in the /memory directory
 MEMORY_FILE = Path(__file__).parent / "memory.json"
@@ -560,14 +556,14 @@ def save_memory(record: MemoryRecord) -> bool:
         except ImportError:
             # Vector store module not available (chromadb not installed, etc.)
             # This is fine - vector search is optional, keyword search still works
-            print(f"ℹ️  Vector store not available (chromadb not installed?). Using keyword search only.")
+            print("ℹ️  Vector store not available (chromadb not installed?). Using keyword search only.")
             
         except Exception as e:
             # Vector store operation failed (API error, network issue, etc.)
             # This is NON-CRITICAL - memory is already saved to JSON
             # Log the error but don't crash or return False
             print(f"⚠️  Failed to add memory to vector store (non-critical): {type(e).__name__}: {e}")
-            print(f"   Memory is saved in JSON. Run sync_from_json() to retry embedding.")
+            print("   Memory is saved in JSON. Run sync_from_json() to retry embedding.")
 
         return True
 
@@ -668,7 +664,7 @@ def load_all_memories() -> list[MemoryRecord]:
         # - Encoding issue
         print(f"❌ Corrupt memory file (invalid JSON): {e}")
         print(f"   File preserved at: {MEMORY_FILE}")
-        print(f"   Consider backing up and deleting to start fresh")
+        print("   Consider backing up and deleting to start fresh")
         return []
 
     except PermissionError:
@@ -804,7 +800,7 @@ def find_relevant_memories(
         # Vector search failed (API error, network issue, corrupt DB, etc.)
         # Log the error but don't crash - memory retrieval is advisory
         print(f"⚠️  Vector search failed: {type(e).__name__}: {e}")
-        print(f"   Returning empty results. Check GOOGLE_API_KEY and vector DB health.")
+        print("   Returning empty results. Check GOOGLE_API_KEY and vector DB health.")
         return []
 
 

@@ -21,6 +21,8 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from contextlib import asynccontextmanager
 
+from backend.routers import run, history
+
 # =============================================================================
 # Lifespan Context Manager
 # =============================================================================
@@ -151,8 +153,6 @@ async def root():
 # =============================================================================
 # Routers organize endpoints by domain (run, history, etc.).
 # This keeps main.py clean and makes the codebase easier to navigate.
-
-from backend.routers import run, history
 
 app.include_router(run.router, tags=["Run"])
 app.include_router(history.router, tags=["History"])
