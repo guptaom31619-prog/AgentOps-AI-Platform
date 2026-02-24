@@ -1,22 +1,70 @@
 # AgentOps AI Platform
 
-A multi-agent AI system built with **LangChain**, **LangGraph**, and **FastAPI**. Features semantic memory with vector search and comprehensive observability.
+> A production-ready multi-agent AI system built with **LangChain**, **LangGraph**, and **FastAPI**. Features semantic memory with vector search and comprehensive observability.
 
 [![Python](https://img.shields.io/badge/Python-3.10+-blue.svg)](https://www.python.org/downloads/)
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.109+-green.svg)](https://fastapi.tiangolo.com/)
 [![Next.js](https://img.shields.io/badge/Next.js-14+-black.svg)](https://nextjs.org/)
 [![License](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
+## Table of Contents
+
+- [Features](#features)
+- [Tech Stack](#tech-stack)
+- [Architecture](#architecture)
+- [Quick Start](#quick-start)
+- [Usage](#usage)
+- [Project Structure](#project-structure)
+- [Agent Pipeline](#agent-pipeline)
+- [Memory System](#memory-system)
+- [Observability](#observability)
+- [Makefile Commands](#makefile-commands)
+- [Deployment](#deployment)
+- [Security](#security)
+- [Performance](#performance)
+- [Development Workflow](#development-workflow)
+- [Contributing](#contributing)
+- [Troubleshooting](#troubleshooting)
+- [License](#license)
+
 ---
 
 ## Features
 
-- **Multi-Agent System** -- Orchestrated workflow with Supervisor, Research, Execution, and Evaluator agents
-- **Tool Integration** -- Web search with DuckDuckGo (easily extensible)
-- **Semantic Memory** -- ChromaDB vector store for intelligent memory retrieval
-- **Observability** -- LangSmith and Langfuse integration for full tracing
-- **Self-Evaluation** -- Automatic quality control with retry mechanism
-- **Security First** -- Zero hardcoded secrets, comprehensive `.gitignore`
+- **Multi-Agent System** -- Orchestrated workflow with Supervisor, Research, Execution, and Evaluator agents using LangGraph
+- **Tool Integration** -- Web search with DuckDuckGo (easily extensible to add custom tools)
+- **Semantic Memory** -- ChromaDB vector store for intelligent memory retrieval and context reuse
+- **Observability** -- LangSmith and Langfuse integration for full tracing, metrics, and cost tracking
+- **Self-Evaluation** -- Automatic quality control with retry mechanism (scores 1-10)
+- **Security First** -- Zero hardcoded secrets, comprehensive `.gitignore`, deployment-ready
+- **Production Ready** -- FastAPI backend with CORS, health checks, and structured logging
+- **Modern UI** -- Next.js 14 with TypeScript, responsive design, real-time updates
+- **Developer Experience** -- Hot reload, comprehensive Makefile, virtual environment support
+
+## Tech Stack
+
+**Backend:**
+- [FastAPI](https://fastapi.tiangolo.com/) - High-performance Python web framework
+- [LangChain](https://langchain.com/) - LLM application framework
+- [LangGraph](https://langchain-ai.github.io/langgraph/) - Multi-agent orchestration
+- [ChromaDB](https://www.trychroma.com/) - Vector database for semantic search
+- [Uvicorn](https://www.uvicorn.org/) - ASGI server
+
+**Frontend:**
+- [Next.js 14](https://nextjs.org/) - React framework with App Router
+- [TypeScript](https://www.typescriptlang.org/) - Type-safe JavaScript
+- [React 18](https://react.dev/) - UI library
+
+**AI & LLM:**
+- [Google Gemini 2.0 Flash](https://ai.google.dev/) - Fast, cost-effective LLM
+- [Google Embeddings](https://ai.google.dev/docs/embeddings) - Text embeddings for semantic search
+
+**Observability:**
+- [LangSmith](https://smith.langchain.com/) - LangChain tracing and debugging
+- [Langfuse](https://langfuse.com/) - LLM observability and analytics
+
+**Tools:**
+- [DuckDuckGo Search](https://github.com/deedy5/duckduckgo_search) - Web search integration
 
 ## Architecture
 
@@ -56,24 +104,29 @@ A multi-agent AI system built with **LangChain**, **LangGraph**, and **FastAPI**
 ### Setup
 
 ```bash
-# 1. Clone
-git clone <your-repo-url>
-cd "AgentOps AI Platorm"
+# 1. Clone the repository
+git clone https://github.com/yourusername/agentops-ai-platform.git
+cd agentops-ai-platform
 
-# 2. Configure environment
+# 2. Create Python virtual environment (recommended)
+make venv
+
+# 3. Configure environment variables
 cp .env.example .env.local
 # Edit .env.local and add your GOOGLE_API_KEY
 
-# 3. Install dependencies
+# 4. Install dependencies
 make install
 
-# 4. Start the application
+# 5. Start the application
 make dev
 ```
 
 This starts both the backend (port 8000) and frontend (port 3000) with one command.
 
 **Open in browser:** http://localhost:3000
+
+**API Documentation:** http://localhost:8000/docs
 
 ---
 
@@ -159,15 +212,29 @@ AgentOps AI Platform/
 │           ├── ResultDisplay.tsx
 │           └── HistoryList.tsx
 │
+├── .github/                       # GitHub integration
+│   ├── workflows/ci.yml           #   CI/CD pipeline
+│   ├── PULL_REQUEST_TEMPLATE.md
+│   └── ISSUE_TEMPLATE/
+│       ├── bug_report.md
+│       └── feature_request.md
+│
+├── scripts/
+│   └── check-secrets.sh           #   Pre-push security scanner
+│
 ├── .env.example                   # Environment template (safe to commit)
+├── .gitattributes                 # Git file handling rules
 ├── .gitignore                     # Secrets & build artifacts protection
 ├── requirements.txt               # Python dependencies
 ├── Makefile                       # Dev commands (make dev, make install, etc.)
+├── CONTRIBUTING.md                # Contribution guidelines
+├── DEPLOYMENT.md                  # Deployment guide (Vercel, GCP)
+├── SECURITY.md                    # Security policy
 ├── LICENSE                        # MIT License
 └── README.md
 ```
 
-> `.env.local` (your secrets), `memory/memory.json`, and `memory/chroma_db/` are gitignored and stay local.
+> `.env.local` (your secrets), `memory/memory.json`, and `memory/chroma_db/` are gitignored and never pushed.
 
 ---
 
@@ -240,53 +307,169 @@ Dashboard: https://cloud.langfuse.com/
 
 ## Makefile Commands
 
+### Development
 ```bash
 make dev              # Start backend + frontend
 make backend          # Start backend only (port 8000)
 make frontend         # Start frontend only (port 3000)
+make logs             # View backend logs
+```
+
+### Installation & Setup
+```bash
 make install          # Install all dependencies
 make install-backend  # Install Python dependencies
 make install-frontend # Install Node.js dependencies
+make venv             # Create Python virtual environment
+make upgrade-deps     # Upgrade all dependencies to latest
+```
+
+### Code Quality & Testing
+```bash
 make check            # Verify API keys and dependencies
+make lint             # Run linters (Python + TypeScript)
+make format           # Auto-format code
+make test             # Run all tests
+make security-check   # Scan for secrets before pushing
+make pre-push         # Full check before git push (format + lint + security)
+```
+
+### Build & Production
+```bash
+make build            # Build frontend for production
+make prod             # Run in production mode
+```
+
+### Maintenance
+```bash
 make kill             # Kill processes on ports 8000/3000
 make clean            # Clean build artifacts + ChromaDB data
 ```
 
-Both backend and frontend support hot reload.
+Both backend and frontend support hot reload in development mode.
 
 ---
 
 ## Security
 
-### What's protected (gitignored)
+### Protected Files (Gitignored)
 
-- `.env.local` and all `.env.*` files (your secrets)
-- `memory/memory.json` (user data)
-- `memory/chroma_db/` (vector database)
-- `*.pem`, `*.key`, `credentials.json`, `service-account*.json`
+The `.gitignore` file protects:
 
-### Before pushing to GitHub
+**Environment & Secrets:**
+- `.env.local` and all `.env.*` files (except `.env.example`)
+- `*.pem`, `*.key`, `*.cert` - SSL/TLS certificates
+- `credentials.json`, `service-account*.json` - GCP credentials
+- `*-keyfile.json`, `gcloud-*.json` - Cloud provider keys
+
+**User Data:**
+- `memory/memory.json` - User conversation history
+- `memory/chroma_db/` - Vector database storage
+- `*.sqlite`, `*.db` - Any database files
+
+**Build & Cache:**
+- `__pycache__/`, `*.pyc` - Python bytecode
+- `node_modules/`, `.next/` - Node.js dependencies and builds
+- `.pytest_cache/`, `.ruff_cache/` - Test and linter caches
+- `venv/`, `.venv/` - Python virtual environments
+
+**IDE & OS:**
+- `.vscode/`, `.idea/`, `.cursor/` - Editor settings
+- `.DS_Store`, `Thumbs.db` - OS metadata
+
+### Pre-Commit Security Checklist
+
+**Automated Security Check:**
 
 ```bash
-# Verify no secrets will be committed
+# Run comprehensive security scan (recommended before every push)
+make pre-push
+
+# Or run security check only
+make security-check
+```
+
+This automated script checks:
+- ✅ `.env.local` is not tracked by git
+- ✅ `memory/memory.json` is not tracked
+- ✅ No API keys in staged changes
+- ✅ No hardcoded credentials
+- ✅ Only `.env.example` is tracked
+- ✅ No credential files are tracked
+
+**Manual verification (optional):**
+
+```bash
+# 1. Verify no secrets in staged files
 git status
 # .env.local should NOT appear
 
-# Double-check .gitignore
-git check-ignore .env.local
-# Should print ".env.local"
+# 2. Confirm .gitignore is working
+git check-ignore .env.local memory/memory.json
+# Should print both files
 
-# Search staged files for API key patterns
-git diff --cached | grep -iE "(AIza|sk-|pk-lf|sk-lf)"
-# Should return nothing
+# 3. List all tracked files (verify no sensitive files)
+git ls-files | grep -E "(\.env|secret|key|credential|password)"
+# Should only show .env.example
 ```
 
-### If secrets are accidentally leaked
+### Deployment Environment Variables
 
-1. **Immediately** revoke/rotate all exposed keys
-2. Check Google API Console for unauthorized usage
-3. Update `.env.local` with new keys
-4. Use [BFG Repo-Cleaner](https://rtyley.github.io/bfg-repo-cleaner/) to remove from git history
+**Set these in your deployment platform (Vercel/GCP/etc.):**
+
+```bash
+# Required
+GOOGLE_API_KEY=your-actual-key-here
+GEMINI_MODEL=gemini-2.0-flash
+
+# Optional (Observability)
+LANGSMITH_API_KEY=your-key
+LANGSMITH_PROJECT=agentops-ai-platform
+LANGCHAIN_TRACING_V2=true
+LANGFUSE_SECRET_KEY=sk-lf-...
+LANGFUSE_PUBLIC_KEY=pk-lf-...
+LANGFUSE_HOST=https://cloud.langfuse.com
+OBSERVABILITY_ENABLED=1
+```
+
+**Never hardcode these values in your code!** Always use environment variables.
+
+### If Secrets Are Accidentally Leaked
+
+1. **Immediately** revoke/rotate ALL exposed keys:
+   - Google API Console: https://console.cloud.google.com/apis/credentials
+   - LangSmith: https://smith.langchain.com/settings
+   - Langfuse: https://cloud.langfuse.com/
+
+2. **Check for unauthorized usage** in your API dashboards
+
+3. **Update `.env.local`** with new keys
+
+4. **Remove from git history:**
+   ```bash
+   # Install BFG Repo-Cleaner
+   brew install bfg  # macOS
+   
+   # Remove sensitive data from history
+   bfg --replace-text passwords.txt  # Create passwords.txt with leaked keys
+   git reflog expire --expire=now --all
+   git gc --prune=now --aggressive
+   
+   # Force push (DANGER: coordinate with team first)
+   git push --force
+   ```
+
+5. **Enable GitHub secret scanning** (Settings → Security → Secret scanning)
+
+### Security Best Practices
+
+- ✅ **Never commit** `.env.local` or any file with real API keys
+- ✅ **Use `.env.example`** as a template with placeholder values
+- ✅ **Set secrets** in deployment platform UI (Vercel/GCP dashboard)
+- ✅ **Rotate keys** regularly (every 90 days recommended)
+- ✅ **Use separate keys** for development, staging, and production
+- ✅ **Enable rate limiting** on your API keys
+- ✅ **Monitor usage** in Google Cloud Console
 
 ---
 
@@ -320,6 +503,94 @@ make dev
 
 ---
 
+## Deployment
+
+### Vercel (Recommended for Full-Stack)
+
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https://github.com/yourusername/agentops-ai-platform)
+
+**Manual deployment:**
+
+```bash
+# Install Vercel CLI
+npm i -g vercel
+
+# Deploy
+vercel
+
+# Set environment variables in Vercel dashboard:
+# Settings → Environment Variables
+```
+
+**Required environment variables:**
+- `GOOGLE_API_KEY` - Your Google Gemini API key
+- `GEMINI_MODEL` - Model name (default: gemini-2.0-flash)
+
+**Optional environment variables (observability):**
+- `LANGSMITH_API_KEY` - For tracing
+- `LANGSMITH_PROJECT` - Project name
+- `LANGCHAIN_TRACING_V2` - Set to "true"
+- `LANGCHAIN_API_KEY` - Same as LANGSMITH_API_KEY (required by LangChain SDK)
+- `LANGCHAIN_ENDPOINT` - LangSmith API endpoint
+- `LANGFUSE_SECRET_KEY` - For observability
+- `LANGFUSE_PUBLIC_KEY` - Langfuse public key
+- `LANGFUSE_HOST` - Langfuse host URL
+- `OBSERVABILITY_ENABLED` - Set to "1"
+
+**Note:** Vercel automatically detects Next.js and Python (FastAPI) in monorepo structure.
+
+### Google Cloud Platform (GCP)
+
+```bash
+# 1. Create new GCP project
+gcloud projects create agentops-ai-platform
+
+# 2. Enable required APIs
+gcloud services enable run.googleapis.com
+gcloud services enable cloudbuild.googleapis.com
+
+# 3. Deploy backend to Cloud Run
+gcloud run deploy agentops-backend \
+  --source . \
+  --platform managed \
+  --region us-central1 \
+  --allow-unauthenticated \
+  --set-env-vars GOOGLE_API_KEY=your-key
+
+# 4. Deploy frontend to Cloud Run or Firebase Hosting
+cd frontend && npm run build
+firebase deploy
+```
+
+### Docker (Self-Hosted)
+
+```bash
+# Coming soon - Docker support planned
+```
+
+### Environment Variables for Production
+
+**Required:**
+- `GOOGLE_API_KEY` - Your Google Gemini API key
+
+**Optional (but recommended for observability):**
+- `LANGSMITH_API_KEY` - For LangChain tracing
+- `LANGSMITH_PROJECT` - Project name in LangSmith
+- `LANGCHAIN_TRACING_V2=true` - Enable tracing
+- `LANGCHAIN_API_KEY` - Same as LANGSMITH_API_KEY
+- `LANGCHAIN_ENDPOINT` - LangSmith API endpoint
+- `LANGFUSE_SECRET_KEY` - For Langfuse observability
+- `LANGFUSE_PUBLIC_KEY` - Langfuse public key
+- `LANGFUSE_HOST` - Langfuse host URL
+- `OBSERVABILITY_ENABLED=1` - Enable observability features
+
+**Never commit:**
+- `.env.local` - Local development secrets
+- `memory/memory.json` - User data
+- `memory/chroma_db/` - Vector database
+
+---
+
 ## Performance
 
 | Metric | Value |
@@ -327,22 +598,76 @@ make dev
 | **Execution time** | 10-20 seconds |
 | **Cost per task** | ~$0.001 (Gemini 2.0 Flash) |
 | **Monthly cost** (1000 tasks) | ~$1 |
+| **Scalability** | Stateless design, horizontal scaling ready |
 
 ---
 
+## Development Workflow
+
+### Code Quality
+
+```bash
+# Format code before committing
+make format
+
+# Run linters
+make lint
+
+# Run tests
+make test
+```
+
+### Git Workflow
+
+```bash
+# 1. Create feature branch
+git checkout -b feature/your-feature-name
+
+# 2. Make changes and test
+make dev  # Test locally
+
+# 3. Format and lint
+make format
+make lint
+
+# 4. Commit changes
+git add .
+git commit -m "feat: Add your feature description"
+
+# 5. Push to GitHub
+git push origin feature/your-feature-name
+```
+
 ## Contributing
 
-1. Fork the repository
-2. Create feature branch: `git checkout -b feature/your-feature`
-3. Commit changes: `git commit -m 'Add your feature'`
-4. Push to branch: `git push origin feature/your-feature`
-5. Open a Pull Request
+We welcome contributions! See [CONTRIBUTING.md](CONTRIBUTING.md) for full details.
+
+1. **Fork** the repository
+2. **Clone** your fork: `git clone https://github.com/yourusername/agentops-ai-platform.git`
+3. **Create** feature branch: `git checkout -b feature/amazing-feature`
+4. **Make** your changes and test thoroughly
+5. **Run** pre-push checks: `make pre-push`
+6. **Commit** changes: `git commit -m 'feat: Add amazing feature'`
+7. **Push** to branch: `git push origin feature/amazing-feature`
+8. **Open** a Pull Request
 
 ---
 
 ## License
 
 MIT License -- see [LICENSE](LICENSE) for details.
+
+---
+
+## Documentation
+
+| Document | Description |
+|----------|-------------|
+| [README.md](README.md) | Main documentation (this file) |
+| [DEPLOYMENT.md](DEPLOYMENT.md) | Deployment guide for Vercel, GCP |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | Contribution guidelines |
+| [SECURITY.md](SECURITY.md) | Security policy and vulnerability reporting |
+| [LICENSE](LICENSE) | MIT License |
 
 ---
 
@@ -354,3 +679,15 @@ MIT License -- see [LICENSE](LICENSE) for details.
 - [LangSmith](https://smith.langchain.com/) & [Langfuse](https://langfuse.com/) -- Observability
 - [FastAPI](https://fastapi.tiangolo.com/) -- Backend
 - [Next.js](https://nextjs.org/) -- Frontend
+
+---
+
+## Support
+
+- **Issues:** [GitHub Issues](https://github.com/yourusername/agentops-ai-platform/issues)
+- **Discussions:** [GitHub Discussions](https://github.com/yourusername/agentops-ai-platform/discussions)
+- **Security:** See [SECURITY.md](SECURITY.md) for reporting vulnerabilities
+
+---
+
+**Made with ❤️ by the AgentOps team**

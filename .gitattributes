@@ -1,0 +1,64 @@
+# Git attributes for AgentOps AI Platform
+# Ensures consistent line endings and proper handling of binary files
+
+# Auto detect text files and normalize line endings to LF
+* text=auto eol=lf
+
+# Source code
+*.py text eol=lf
+*.js text eol=lf
+*.ts text eol=lf
+*.tsx text eol=lf
+*.jsx text eol=lf
+*.json text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+*.md text eol=lf
+*.txt text eol=lf
+*.sh text eol=lf
+
+# Configuration files
+*.toml text eol=lf
+*.ini text eol=lf
+*.cfg text eol=lf
+Makefile text eol=lf
+.gitignore text eol=lf
+.gitattributes text eol=lf
+
+# Web files
+*.html text eol=lf
+*.css text eol=lf
+*.scss text eol=lf
+*.svg text eol=lf
+
+# Binary files
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.pdf binary
+*.zip binary
+*.tar.gz binary
+*.woff binary
+*.woff2 binary
+*.ttf binary
+*.eot binary
+
+# Exclude files from export (git archive)
+.gitignore export-ignore
+.gitattributes export-ignore
+.github/ export-ignore
+.env.local export-ignore
+memory/memory.json export-ignore
+memory/chroma_db/ export-ignore
+
+# Mark generated files
+package-lock.json linguist-generated=true
+frontend/package-lock.json linguist-generated=true
+*.pyc linguist-generated=true
+
+# Diff settings for specific files
+*.json diff=json
+*.py diff=python
+*.md diff=markdown
