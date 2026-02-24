@@ -17,7 +17,7 @@ Thank you for your interest in contributing! This document provides guidelines a
 
 ```bash
 # 1. Fork and clone the repository
-git clone https://github.com/yourusername/agentops-ai-platform.git
+git clone https://github.com/om-gupta-30/AgentOps-AI-Platform.git
 cd agentops-ai-platform
 
 # 2. Create Python virtual environment
@@ -347,8 +347,8 @@ AgentOps AI Platform/
 ## Getting Help
 
 - **Documentation:** See [README.md](README.md)
-- **Issues:** Check [existing issues](https://github.com/yourusername/agentops-ai-platform/issues)
-- **Discussions:** Use [GitHub Discussions](https://github.com/yourusername/agentops-ai-platform/discussions)
+- **Issues:** Check [existing issues](https://github.com/om-gupta-30/AgentOps-AI-Platform/issues)
+- **Discussions:** Use [GitHub Discussions](https://github.com/om-gupta-30/AgentOps-AI-Platform/discussions)
 - **Security:** See [SECURITY.md](SECURITY.md)
 
 ---

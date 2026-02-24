@@ -511,7 +511,7 @@ app.add_middleware(
 - **Documentation:** [README.md](README.md)
 - **Security:** [SECURITY.md](SECURITY.md)
 - **Contributing:** [CONTRIBUTING.md](CONTRIBUTING.md)
-- **Issues:** [GitHub Issues](https://github.com/yourusername/agentops-ai-platform/issues)
+- **Issues:** [GitHub Issues](https://github.com/om-gupta-30/AgentOps-AI-Platform/issues)
 
 ---
 

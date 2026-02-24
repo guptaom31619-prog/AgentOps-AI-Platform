@@ -2,7 +2,7 @@
 
 ## Reporting Security Vulnerabilities
 
-If you discover a security vulnerability in AgentOps AI Platform, please report it by emailing **[your-email@example.com]** or opening a private security advisory on GitHub.
+If you discover a security vulnerability in AgentOps AI Platform, please report it by emailing **security@agentops-ai.dev** (or open a private [GitHub security advisory](https://github.com/om-gupta-30/AgentOps-AI-Platform/security/advisories/new)) or opening a private security advisory on GitHub.
 
 **Please do not** report security vulnerabilities through public GitHub issues.
 
@@ -208,6 +208,6 @@ npm audit fix
 
 ## Contact
 
-For security concerns, contact: **[your-email@example.com]**
+For security concerns, contact: **security@agentops-ai.dev** (or open a private [GitHub security advisory](https://github.com/om-gupta-30/AgentOps-AI-Platform/security/advisories/new))
 
 Last updated: February 24, 2026
