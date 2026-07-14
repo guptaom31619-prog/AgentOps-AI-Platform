@@ -76,7 +76,7 @@ Desktop.ini
 .cursor/
 
 # ============================================================================
-# Deployment Platforms
+# Local / container leftovers (demo is local-only)
 # ============================================================================
 .vercel/
 .gcloud/

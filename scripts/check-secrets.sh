@@ -93,7 +93,7 @@ echo "━━━━━━━━━━━━━━━━━━━━━━━━�
 if [ $ERRORS -eq 0 ]; then
     echo -e "${GREEN}✅ All security checks passed!${NC}"
     echo ""
-    echo "   Safe to push to GitHub/Vercel/GCP"
+    echo "   Safe to push to GitHub"
     echo ""
     exit 0
 else

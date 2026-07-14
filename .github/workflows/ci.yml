@@ -1,10 +1,14 @@
-name: CI/CD Pipeline
+name: CI
 
 on:
   push:
-    branches: [ main, develop ]
+    branches: [main]
   pull_request:
-    branches: [ main, develop ]
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   security-check:
@@ -12,7 +16,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      
       - name: Run security checks
         run: |
           chmod +x scripts/check-secrets.sh
@@ -23,36 +26,28 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      
-      - name: Set up Python
-        uses: actions/setup-python@v5
+      - uses: actions/setup-python@v5
         with:
-          python-version: '3.10'
-      
-      - name: Install dependencies
+          python-version: "3.10"
+      - name: Install ruff
         run: |
           python -m pip install --upgrade pip
           pip install ruff
-      
       - name: Run Ruff
-        run: ruff check . --exclude venv --exclude frontend
+        run: ruff check . --exclude venv --exclude frontend --exclude .venv
 
   lint-typescript:
     name: Lint TypeScript
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
+      - uses: actions/setup-node@v4
         with:
-          node-version: '18'
-          cache: 'npm'
+          node-version: "18"
+          cache: npm
           cache-dependency-path: frontend/package-lock.json
-      
       - name: Install dependencies
         run: cd frontend && npm ci
-      
       - name: Run ESLint
         run: cd frontend && npm run lint
 
@@ -61,44 +56,34 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      
-      - name: Set up Python
-        uses: actions/setup-python@v5
+      - uses: actions/setup-python@v5
         with:
-          python-version: '3.10'
-      
+          python-version: "3.10"
+          cache: pip
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
-          pip install pytest pytest-asyncio
-      
+          pip install pytest pytest-asyncio httpx
       - name: Run tests
         run: |
           export PYTHONPATH="${PYTHONPATH}:$(pwd)/src:$(pwd)"
-          pytest tests/ -v || echo "No tests found yet"
+          pytest tests/ -v
         env:
-          GOOGLE_API_KEY: ${{ secrets.GOOGLE_API_KEY }}
-          OFFLINE_MODE: 1
+          OFFLINE_MODE: "1"
+          GOOGLE_API_KEY: "test-key-not-used-in-offline-mode"
 
   build-frontend:
     name: Build Frontend
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
+      - uses: actions/setup-node@v4
         with:
-          node-version: '18'
-          cache: 'npm'
+          node-version: "18"
+          cache: npm
           cache-dependency-path: frontend/package-lock.json
-      
       - name: Install dependencies
         run: cd frontend && npm ci
-      
       - name: Build
         run: cd frontend && npm run build
-      
-      - name: Check build output
-        run: ls -la frontend/.next
