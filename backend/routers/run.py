@@ -167,10 +167,18 @@ async def _execute_task(request: RunRequest) -> RunResponse:
     """
 
     try:
-        # Import LangGraph components
-        # Import here to avoid forcing dependencies at module load time
         from agentops_ai_platform.graphs.main_graph import GraphState, build_main_graph
+    except ImportError as e:
+        raise HTTPException(
+            status_code=503,
+            detail={
+                "error": "service_unavailable",
+                "message": "Agent execution service is not available",
+                "details": f"Required dependencies not installed: {e}",
+            },
+        ) from e
 
+    try:
         # Initialize graph state with user goal
         initial_state: GraphState = {
             "user_goal": request.goal,
@@ -209,8 +217,8 @@ async def _execute_task(request: RunRequest) -> RunResponse:
         # evaluator_agent.py returns: { "pass": bool, "score": int, "reasons": list, ... }
         evaluation_result = EvaluationResult(
             passed=evaluation_data.get("pass_", False) or evaluation_data.get("pass", False),
-            score=evaluation_data.get("score", 0),
-            reasons=evaluation_data.get("reasons", []),
+            score=max(1, min(10, int(evaluation_data.get("score") or 1))),
+            reasons=evaluation_data.get("reasons") or ["No reasons provided"],
         )
 
         # Return final response
@@ -218,18 +226,6 @@ async def _execute_task(request: RunRequest) -> RunResponse:
             final_output=draft_output,
             evaluation=evaluation_result,
             memory_used=memory_used,
-        )
-
-    except ImportError:
-        # LangGraph or dependencies not available
-        # This indicates a configuration/deployment issue
-        raise HTTPException(
-            status_code=503,
-            detail={
-                "error": "service_unavailable",
-                "message": "Agent execution service is not available",
-                "details": "Required dependencies not installed",
-            },
         )
 
     except ValueError as e:

@@ -56,7 +56,7 @@ def test_run_offline_mode() -> None:
         "/run",
         json={"goal": "Write a short summary of multi-agent systems"},
     )
-    assert response.status_code == 200
+    assert response.status_code == 200, response.text
     payload = response.json()
     assert "final_output" in payload
     assert "evaluation" in payload
